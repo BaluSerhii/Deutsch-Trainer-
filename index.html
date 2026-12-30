@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeutschTrainer A1 — Тренажер перевода</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Плавные переходы и кастомные стили */
+        body { font-family: 'Inter', sans-serif; }
+        .umlaut-btn:active { transform: scale(0.92); }
+        /* Подсветка родов существительных */
+        .gender-m { color: #2563eb; background-color: #eff6ff; border-bottom: 2px solid #93c5fd; padding: 0 3px; border-radius: 4px; }
+        .dark .gender-m { color: #60a5fa; background-color: rgba(37, 99, 235, 0.2); border-bottom-color: #3b82f6; }
+        
+        .gender-f { color: #e11d48; background-color: #fff1f2; border-bottom: 2px solid #fda4af; padding: 0 3px; border-radius: 4px; }
+        .dark .gender-f { color: #fb7185; background-color: rgba(225, 29, 72, 0.2); border-bottom-color: #f43f5e; }
+        
+        .gender-n { color: #d97706; background-color: #fffbeb; border-bottom: 2px solid #fcd34d; padding: 0 3px; border-radius: 4px; }
+        .dark .gender-n { color: #fbbf24; background-color: rgba(217, 119, 6, 0.2); border-bottom-color: #f59e0b; }
+
+        .no-gender-colors .gender-m,
+        .no-gender-colors .gender-f,
+        .no-gender-colors .gender-n {
+            color: inherit;
+            background-color: transparent;
+            border-bottom: none;
+            padding: 0;
+        }
+
+        /* Скрытие скроллбара для горизонтальных вкладок на мобильных */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-900 dark:text-slate-100 transition-colors duration-200 min-h-screen flex flex-col">
+
+    <!-- Верхняя панель навигации и настроек -->
+    <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-800/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-700 shadow-sm">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-slate-900 via-red-600 to-amber-400 flex items-center justify-center text-white font-bold text-sm shadow-sm">
+                    DE
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">DeutschTrainer <span class="text-xs font-semibold px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300">A1</span></h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Тренировка перевода RU → DE</p>
+                </div>
+            </div>
+
+            <!-- Переключатели: цвета родов и темная тема -->
+            <div class="flex items-center gap-2">
+                <button id="toggleGenderColors" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 transition flex items-center gap-1.5" title="Включить/выключить цветовую подсветку родов">
+                    <span class="flex -space-x-1">
+                        <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+                    </span>
+                    <span class="hidden sm:inline">Цвета родов</span>
+                </button>
+
+                <button id="themeToggle" class="p-2 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 transition" title="Переключить тему">
+                    <!-- Иконка луны / солнца -->
+                    <svg id="sunIcon" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    <svg id="moonIcon" class="w-4 h-4 block dark:hidden text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Основной контент -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 py-6 space-y-6">
+
+        <!-- Блок статистики и прогресса -->
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 dark:border-slate-700">
+            <div class="flex flex-wrap items-center justify-between gap-4 mb-3">
+                <div class="flex items-center gap-6">
+                    <div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Проверено</p>
+                        <p class="text-xl font-bold"><span id="statChecked">0</span> <span class="text-sm font-normal text-slate-400">/ <span id="statTotal">0</span></span></p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Правильно</p>
+                        <p class="text-xl font-bold text-emerald-600 dark:text-emerald-400" id="statCorrect">0</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Точность</p>
+                        <p class="text-xl font-bold text-indigo-600 dark:text-indigo-400" id="statAccuracy">0%</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <span class="px-2 py-0.5 rounded bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400 font-medium">der</span>
+                    <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400 font-medium">die</span>
+                    <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400 font-medium">das</span>
+                </div>
+            </div>
+            <!-- Прогресс-бар -->
+            <div class="w-full h-2.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                <div id="progressBar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-500 rounded-full" style="width: 0%"></div>
+            </div>
+
+            <!-- Компактная панель управления прогрессом (localStorage) -->
+            <div class="mt-4 pt-3.5 border-t border-slate-100 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span>Автосохранение в браузере</span>
+                    <span id="statAttemptsWrap" class="ml-2 px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 font-medium">
+                        Попыток: <span id="statAttempts">0</span>
+                    </span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" id="exportJsonBtn" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        Экспорт в JSON
+                    </button>
+                    <label for="importJsonInput" class="cursor-pointer text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 hover:bg-slate-50 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                        Импорт из JSON
+                    </label>
+                    <input type="file" id="importJsonInput" accept=".json,application/json" class="hidden" />
+                    <button type="button" id="resetAllProgressBtn" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-900/20 hover:bg-rose-100 dark:hover:bg-rose-900/40 text-rose-700 dark:text-rose-300 transition">
+                        Сбросить прогресс
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Переключатель наборов/тем и панель умлаутов -->
+        <section aria-label="Тематические вкладки">
+            <!-- Адаптивные вкладки с горизонтальной прокруткой на телефоне -->
+            <div class="flex flex-nowrap overflow-x-auto no-scrollbar gap-2 pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap" id="topicTabs">
+                <!-- Заполняется через JS -->
+            </div>
+        </section>
+
+        <!-- Липкая панель спецсимволов (умлауты) -->
+        <div class="sticky top-[68px] z-20 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm rounded-xl p-2.5 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-medium text-slate-500 dark:text-slate-400 mr-1">Вставить:</span>
+                <button type="button" data-char="ä" class="umlaut-btn w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold text-base transition border border-slate-200 dark:border-slate-600">ä</button>
+                <button type="button" data-char="ö" class="umlaut-btn w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold text-base transition border border-slate-200 dark:border-slate-600">ö</button>
+                <button type="button" data-char="ü" class="umlaut-btn w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold text-base transition border border-slate-200 dark:border-slate-600">ü</button>
+                <button type="button" data-char="ß" class="umlaut-btn w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold text-base transition border border-slate-200 dark:border-slate-600">ß</button>
+                <span class="w-px h-5 bg-slate-200 dark:bg-slate-600 mx-1"></span>
+                <button type="button" data-char="Ä" class="umlaut-btn w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold text-base transition border border-slate-200 dark:border-slate-600">Ä</button>
+                <button type="button" data-char="Ö" class="umlaut-btn w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold text-base transition border border-slate-200 dark:border-slate-600">Ö</button>
+                <button type="button" data-char="Ü" class="umlaut-btn w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold text-base transition border border-slate-200 dark:border-slate-600">Ü</button>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="checkAllBtn" class="text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
+                    Проверить все
+                </button>
+                <button id="resetBtn" class="text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition">
+                    Сбросить
+                </button>
+            </div>
+        </div>
+
+        <!-- Список карточек с предложениями -->
+        <section id="cardsContainer" class="space-y-4">
+            <!-- Генерируется через JS -->
+        </section>
+
+    </main>
+
+    <!-- Подвал -->
+    <footer class="py-6 text-center text-xs text-slate-400 dark:text-slate-500">
+        Подсказка: нажимайте <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">Enter</kbd> внутри поля ввода, чтобы сразу проверить предложение.
+    </footer>
+
+    <!-- Модальное окно подтверждения сброса прогресса -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 dark:border-slate-700 space-y-4">
+            <h3 class="text-lg font-bold text-slate-900 dark:text-slate-100">Сбросить весь прогресс?</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-300">
+                Все введённые переводы, статусы проверки и счётчик попыток во всех темах будут удалены из браузера.
+            </p>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" id="cancelResetBtn" class="px-4 py-2 rounded-xl text-sm font-medium bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 transition">
+                    Отмена
+                </button>
+                <button type="button" id="confirmResetBtn" class="px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition">
+                    Да, сбросить
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Контейнер для toast-уведомлений -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        // ==========================================
+        // БАЗА ПРЕДЛОЖЕНИЙ (УРОВЕНЬ A1)
+        // ==========================================
+        const sentenceSets = {
+            "intro": {
+                title: "Знакомство и быт",
+                items: [
+                    {
+                        id: "intro_1",
+                        ru: "Меня зовут Сергей, я живу в Дрездене.",
+                        correct: "Ich heiße Serhii, ich wohne in Dresden.",
+                        alternatives: ["Mein Name ist Serhii, ich wohne in Dresden.", "Ich heiße Serhii und wohne in Dresden."],
+                        hint: "Глаголы: heißen (зваться), wohnen (жить). Внимание на эсцет (ß) в слове heiße!",
+                        genderMap: {}
+                    },
+                    {
+                        id: "intro_2",
+                        ru: "Я учу немецкий язык каждый день.",
+                        correct: "Ich lerne jeden Tag Deutsch.",
+                        alternatives: ["Ich lerne Deutsch jeden Tag.", "Jeden Tag lerne ich Deutsch."],
+                        hint: "Учить — lernen. Каждый день — jeden Tag (der Tag в Akkusativ). Язык Deutsch пишется с большой буквы.",
+                        genderMap: { "Tag": "m", "Deutsch": "n" }
+                    },
+                    {
+                        id: "intro_3",
+                        ru: "У меня есть хорошая работа.",
+                        correct: "Ich habe eine gute Arbeit.",
+                        alternatives: [],
+                        hint: "Работа — die Arbeit (ж.р.). Конструкция: ich habe eine gute...",
+                        genderMap: { "Arbeit": "f" }
+                    },
+                    {
+                        id: "intro_4",
+                        ru: "Мы живём в маленькой квартире.",
+                        correct: "Wir wohnen in einer kleinen Wohnung.",
+                        alternatives: [],
+                        hint: "Квартира — die Wohnung (ж.р.). В Dativ: in einer kleinen Wohnung.",
+                        genderMap: { "Wohnung": "f" }
+                    },
+                    {
+                        id: "intro_5",
+                        ru: "Откуда ты приехал?",
+                        correct: "Woher kommst du?",
+                        alternatives: [],
+                        hint: "Откуда — woher. Глагол kommen для du: kommst.",
+                        genderMap: {}
+                    }
+                ]
+            },
+            "city": {
+                title: "Покупки и город",
+                items: [
+                    {
+                        id: "city_1",
+                        ru: "Где находится ближайший супермаркет?",
+                        correct: "Wo ist der nächste Supermarkt?",
+                        alternatives: ["Wo befindet sich der nächste Supermarkt?"],
+                        hint: "Супермаркет — der Supermarkt (м.р.). Ближайший — der nächste.",
+                        genderMap: { "Supermarkt": "m" }
+                    },
+                    {
+                        id: "city_2",
+                        ru: "Сколько стоит это яблоко?",
+                        correct: "Wie viel kostet dieser Apfel?",
+                        alternatives: ["Wie viel kostet der Apfel?", "Was kostet dieser Apfel?"],
+                        hint: "Стоить — kosten. Яблоко — der Apfel (м.р.). Вопрос цены: Wie viel kostet...?",
+                        genderMap: { "Apfel": "m" }
+                    },
+                    {
+                        id: "city_3",
+                        ru: "Я хочу купить хлеб и молоко.",
+                        correct: "Ich möchte Brot und Milch kaufen.",
+                        alternatives: ["Ich will Brot und Milch kaufen."],
+                        hint: "Хочу/хотел бы — möchte (глагол в конце: kaufen). Хлеб — das Brot, молоко — die Milch.",
+                        genderMap: { "Brot": "n", "Milch": "f" }
+                    },
+                    {
+                        id: "city_4",
+                        ru: "Автобус приезжает через пять минут.",
+                        correct: "Der Bus kommt in fünf Minuten.",
+                        alternatives: ["Der Bus kommt in 5 Minuten."],
+                        hint: "Автобус — der Bus (м.р.). Через пять минут — in fünf Minuten (die Minute).",
+                        genderMap: { "Bus": "m", "Minuten": "f" }
+                    },
+                    {
+                        id: "city_5",
+                        ru: "У вас есть карта?",
+                        correct: "Haben Sie eine Karte?",
+                        alternatives: ["Habt ihr eine Karte?"],
+                        hint: "Вежливое обращение — Sie (с большой буквы). Карта — die Karte (ж.р.).",
+                        genderMap: { "Karte": "f" }
+                    }
+                ]
+            },
+            "work": {
+                title: "Работа и время",
+                items: [
+                    {
+                        id: "work_1",
+                        ru: "Я работаю на складе с понедельника по пятницу.",
+                        correct: "Ich arbeite von Montag bis Freitag im Lager.",
+                        alternatives: ["Ich arbeite von Montag bis Freitag in dem Lager."],
+                        hint: "С ... по ... — von ... bis ... Склад — das Lager (in dem = im).",
+                        genderMap: { "Montag": "m", "Freitag": "m", "Lager": "n" }
+                    },
+                    {
+                        id: "work_2",
+                        ru: "Когда начинается смена?",
+                        correct: "Wann beginnt die Schicht?",
+                        alternatives: ["Wann fängt die Schicht an?"],
+                        hint: "Когда — wann. Смена — die Schicht (ж.р.). Начинаться — beginnen.",
+                        genderMap: { "Schicht": "f" }
+                    },
+                    {
+                        id: "work_3",
+                        ru: "Сегодня у меня много дел.",
+                        correct: "Heute habe ich viel zu tun.",
+                        alternatives: ["Ich habe heute viel zu tun."],
+                        hint: "Устойчивое выражение «много дел» — viel zu tun. При инверсии: Heute habe ich...",
+                        genderMap: {}
+                    },
+                    {
+                        id: "work_4",
+                        ru: "В котором часу ты встаёшь?",
+                        correct: "Um wie viel Uhr stehst du auf?",
+                        alternatives: [],
+                        hint: "Отделяемая приставка! Глагол aufstehen -> stehst du auf.",
+                        genderMap: { "Uhr": "f" }
+                    },
+                    {
+                        id: "work_5",
+                        ru: "Я делаю перерыв.",
+                        correct: "Ich mache eine Pause.",
+                        alternatives: [],
+                        hint: "Перерыв — die Pause (ж.р.). Выражение: eine Pause machen.",
+                        genderMap: { "Pause": "f" }
+                    }
+                ]
+            },
+            "daily": {
+                title: "Повседневные действия",
+                items: [
+                    {
+                        id: "daily_1",
+                        ru: "Мне нужен кофе, чтобы проснуться.",
+                        correct: "Ich brauche Kaffee, um aufzuwachen.",
+                        alternatives: [],
+                        hint: "Кофе — der Kaffee. Чтобы проснуться — um aufzuwachen (отделяемая приставка auf-).",
+                        genderMap: { "Kaffee": "m" }
+                    },
+                    {
+                        id: "daily_2",
+                        ru: "Вечером я читаю книгу.",
+                        correct: "Am Abend lese ich ein Buch.",
+                        alternatives: ["Abends lese ich ein Buch.", "Ich lese am Abend ein Buch."],
+                        hint: "Вечер — der Abend. Книга — das Buch (ср.р.). Читать — lesen (ich lese).",
+                        genderMap: { "Abend": "m", "Buch": "n" }
+                    },
+                    {
+                        id: "daily_3",
+                        ru: "Я часто слушаю музыку.",
+                        correct: "Ich höre oft Musik.",
+                        alternatives: [],
+                        hint: "Слушать — hören. Часто — oft. Музыка — die Musik (ж.р.).",
+                        genderMap: { "Musik": "f" }
+                    },
+                    {
+                        id: "daily_4",
+                        ru: "Сейчас я иду домой.",
+                        correct: "Jetzt gehe ich nach Hause.",
+                        alternatives: ["Ich gehe jetzt nach Hause."],
+                        hint: "Сейчас — jetzt. Домой — nach Hause.",
+                        genderMap: { "Hause": "n" }
+                    },
+                    {
+                        id: "daily_5",
+                        ru: "Завтра я пойду гулять.",
+                        correct: "Morgen gehe ich spazieren.",
+                        alternatives: ["Ich gehe morgen spazieren."],
+                        hint: "Завтра — morgen. Идти гулять — spazieren gehen.",
+                        genderMap: {}
+                    }
+                ]
+            }
+        };
+
+        // Состояние приложения
+        const STORAGE_KEY = 'german_trainer_a1_state_v1';
+        let currentTopic = "intro";
+        let activeInput = null;
+        let showGenderColors = true;
+        let resultsState = {}; // { index: 'correct' | 'almost' | 'wrong' }
+
+        // Единая структура данных для сохранения в localStorage
+        let appState = createDefaultState();
+
+        function createDefaultState() {
+            return {
+                version: 1,
+                currentTopic: "intro",
+                theme: "light",
+                showGenderColors: true,
+                topics: {}
+                // topics[topicKey] = { [idx]: { text: "", status: null, attempts: 0 } }
+            };
+        }
+
+        function ensureTopicItemState(topicKey, idx) {
+            if (!appState.topics[topicKey]) {
+                appState.topics[topicKey] = {};
+            }
+            if (!appState.topics[topicKey][idx]) {
+                appState.topics[topicKey][idx] = { text: "", status: null, attempts: 0 };
+            }
+            return appState.topics[topicKey][idx];
+        }
+
+        function loadStateFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (parsed && typeof parsed === 'object') {
+                    appState = {
+                        version: 1,
+                        currentTopic: sentenceSets[parsed.currentTopic] ? parsed.currentTopic : "intro",
+                        theme: parsed.theme === "dark" ? "dark" : "light",
+                        showGenderColors: parsed.showGenderColors !== false,
+                        topics: parsed.topics && typeof parsed.topics === 'object' ? parsed.topics : {}
+                    };
+                }
+            } catch (e) {
+                console.warn('Не удалось прочитать localStorage:', e);
+            }
+        }
+
+        function saveStateToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                console.warn('Не удалось сохранить в localStorage:', e);
+            }
+        }
+
+        function applyVisualPreferences() {
+            currentTopic = appState.currentTopic;
+            showGenderColors = appState.showGenderColors;
+
+            // Тема оформления
+            document.documentElement.classList.toggle('dark', appState.theme === 'dark');
+
+            // Подсветка родов
+            document.body.classList.toggle('no-gender-colors', !showGenderColors);
+            const genderBtn = document.getElementById('toggleGenderColors');
+            if (genderBtn) {
+                genderBtn.classList.toggle('opacity-50', !showGenderColors);
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 dark:bg-slate-700 text-white'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-sm font-medium transition-all duration-300 opacity-0 translate-y-2 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('opacity-0', 'translate-y-2');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        // Известные немецкие артикли для анализа ошибок
+        const ARTICLES = new Set(['der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer']);
+
+        // ==========================================
+        // ИНИЦИАЛИЗАЦИЯ
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadStateFromStorage();
+            applyVisualPreferences();
+            renderTopicTabs();
+            loadTopic(currentTopic);
+            setupGlobalEvents();
+        });
+
+        function setupGlobalEvents() {
+            // Кнопка "Проверить все"
+            document.getElementById('checkAllBtn').addEventListener('click', () => {
+                const items = sentenceSets[currentTopic].items;
+                items.forEach((_, idx) => {
+                    const inputEl = document.getElementById(`input-${idx}`);
+                    if (inputEl && inputEl.value.trim()) {
+                        checkSentence(idx);
+                    }
+                });
+            });
+
+            // Панель быстрого ввода умлаутов
+            document.querySelectorAll('.umlaut-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    insertCharIntoActiveInput(btn.dataset.char);
+                });
+            });
+
+            // Кнопка "Сбросить" (очищает текущую тему)
+            document.getElementById('resetBtn').addEventListener('click', () => {
+                appState.topics[currentTopic] = {};
+                saveStateToStorage();
+                renderTopicTabs();
+                loadTopic(currentTopic);
+                showToast('Текущая тема очищена', 'info');
+            });
+
+            // Переключение цветовой кодировки родов
+            const genderBtn = document.getElementById('toggleGenderColors');
+            genderBtn.addEventListener('click', () => {
+                showGenderColors = !showGenderColors;
+                appState.showGenderColors = showGenderColors;
+                document.body.classList.toggle('no-gender-colors', !showGenderColors);
+                genderBtn.classList.toggle('opacity-50', !showGenderColors);
+                saveStateToStorage();
+            });
+
+            // Переключение темной темы
+            const themeBtn = document.getElementById('themeToggle');
+            themeBtn.addEventListener('click', () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                appState.theme = isDark ? 'dark' : 'light';
+                saveStateToStorage();
+            });
+
+            // Экспорт прогресса в JSON
+            document.getElementById('exportJsonBtn').addEventListener('click', exportProgressToJson);
+
+            // Импорт прогресса из JSON
+            document.getElementById('importJsonInput').addEventListener('change', importProgressFromJson);
+
+            // Модальное окно полного сброса прогресса
+            const confirmModal = document.getElementById('confirmModal');
+            document.getElementById('resetAllProgressBtn').addEventListener('click', () => {
+                confirmModal.classList.remove('hidden');
+                confirmModal.classList.add('flex');
+            });
+            document.getElementById('cancelResetBtn').addEventListener('click', () => {
+                confirmModal.classList.add('hidden');
+                confirmModal.classList.remove('flex');
+            });
+            confirmModal.addEventListener('click', (e) => {
+                if (e.target === confirmModal) {
+                    confirmModal.classList.add('hidden');
+                    confirmModal.classList.remove('flex');
+                }
+            });
+            document.getElementById('confirmResetBtn').addEventListener('click', () => {
+                localStorage.removeItem(STORAGE_KEY);
+                appState = createDefaultState();
+                applyVisualPreferences();
+                renderTopicTabs();
+                loadTopic(currentTopic);
+                confirmModal.classList.add('hidden');
+                confirmModal.classList.remove('flex');
+                showToast('Весь прогресс сброшен', 'info');
+            });
+        }
+
+        function exportProgressToJson() {
+            try {
+                const dataStr = JSON.stringify(appState, null, 2);
+                const blob = new Blob([dataStr], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'german_trainer_progress.json';
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(url);
+                showToast('Прогресс экспортирован в JSON', 'success');
+            } catch (e) {
+                showToast('Ошибка при экспорте файла', 'error');
+            }
+        }
+
+        function importProgressFromJson(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!parsed || typeof parsed !== 'object') {
+                        throw new Error('Неверный формат файла');
+                    }
+
+                    // Вариант 1: новый формат с объектом progress (intro_1, city_1, ...)
+                    if (parsed.progress && typeof parsed.progress === 'object' && !Array.isArray(parsed.progress)) {
+                        const newTopics = {};
+
+                        Object.entries(sentenceSets).forEach(([topicKey, topicData]) => {
+                            newTopics[topicKey] = {};
+                            topicData.items.forEach((item, idx) => {
+                                const entry = parsed.progress[item.id];
+                                if (entry && typeof entry === 'object') {
+                                    let mappedStatus = null;
+                                    if (entry.status === 'correct') mappedStatus = 'correct';
+                                    else if (entry.status === 'warning' || entry.status === 'almost') mappedStatus = 'almost';
+                                    else if (entry.status === 'wrong' || entry.status === 'error') mappedStatus = 'wrong';
+
+                                    newTopics[topicKey][idx] = {
+                                        text: typeof entry.userInput === 'string' ? entry.userInput : (entry.text || ''),
+                                        status: mappedStatus,
+                                        attempts: Number(entry.attempts) || 0,
+                                        note: typeof entry.note === 'string' ? entry.note : ''
+                                    };
+                                }
+                            });
+                        });
+
+                        // Определение активной темы по названию или ключу
+                        let resolvedTopic = appState.currentTopic;
+                        if (parsed.theme) {
+                            if (sentenceSets[parsed.theme]) {
+                                resolvedTopic = parsed.theme;
+                            } else {
+                                const found = Object.entries(sentenceSets).find(([, val]) => val.title === parsed.theme);
+                                if (found) resolvedTopic = found[0];
+                            }
+                        }
+
+                        appState = {
+                            version: 1,
+                            currentTopic: resolvedTopic,
+                            theme: parsed.darkMode === true || parsed.theme === 'dark' ? 'dark' : 'light',
+                            showGenderColors: parsed.showGenderColors !== false,
+                            topics: newTopics
+                        };
+                    } else if (parsed.topics && typeof parsed.topics === 'object' && !Array.isArray(parsed.topics)) {
+                        // Вариант 2: прямой экспорт из приложения
+                        appState = {
+                            version: 1,
+                            currentTopic: sentenceSets[parsed.currentTopic] ? parsed.currentTopic : 'intro',
+                            theme: parsed.theme === 'dark' ? 'dark' : 'light',
+                            showGenderColors: parsed.showGenderColors !== false,
+                            topics: parsed.topics
+                        };
+                    } else {
+                        throw new Error('Неподдерживаемая структура JSON');
+                    }
+
+                    saveStateToStorage();
+                    applyVisualPreferences();
+                    renderTopicTabs();
+                    loadTopic(currentTopic);
+                    showToast('Прогресс успешно импортирован!', 'success');
+                } catch (err) {
+                    showToast('Ошибка: файл повреждён или имеет неверный формат', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.onerror = () => {
+                showToast('Не удалось прочитать файл', 'error');
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function insertCharIntoActiveInput(char) {
+            // Если ни одно поле не было в фокусе, берем первое поле на странице
+            if (!activeInput || !document.body.contains(activeInput)) {
+                activeInput = document.querySelector('.sentence-input');
+            }
+            if (!activeInput) return;
+
+            const start = activeInput.selectionStart;
+            const end = activeInput.selectionEnd;
+            const value = activeInput.value;
+
+            activeInput.value = value.substring(0, start) + char + value.substring(end);
+            activeInput.focus();
+            activeInput.selectionStart = activeInput.selectionEnd = start + char.length;
+
+            // Сохраняем введённый умлаут в localStorage
+            const match = activeInput.id.match(/^input-(\d+)$/);
+            if (match) {
+                const idx = Number(match[1]);
+                const itemState = ensureTopicItemState(currentTopic, idx);
+                itemState.text = activeInput.value;
+                saveStateToStorage();
+            }
+        }
+
+        // ==========================================
+        // РЕНДЕРИНГ ИНТЕРФЕЙСА
+        // ==========================================
+        function getTopicProgress(topicKey) {
+            const total = sentenceSets[topicKey].items.length;
+            const topicData = appState.topics[topicKey] || {};
+            let done = 0;
+            for (let i = 0; i < total; i++) {
+                if (topicData[i] && (topicData[i].status === 'correct' || topicData[i].status === 'almost')) {
+                    done++;
+                }
+            }
+            return { done, total };
+        }
+
+        function renderTopicTabs() {
+            const container = document.getElementById('topicTabs');
+            container.innerHTML = '';
+
+            Object.entries(sentenceSets).forEach(([key, data]) => {
+                const { done, total } = getTopicProgress(key);
+                const btn = document.createElement('button');
+                const isActive = key === currentTopic;
+                btn.className = `flex-shrink-0 whitespace-nowrap inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-medium transition border ${
+                    isActive
+                        ? 'bg-slate-900 text-white border-slate-900 dark:bg-indigo-600 dark:border-indigo-600 shadow-sm'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 dark:hover:bg-slate-700'
+                }`;
+
+                const badgeClasses = isActive
+                    ? 'bg-white/20 text-white'
+                    : done === total && total > 0
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+                        : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-300';
+
+                btn.innerHTML = `<span>${data.title}</span><span class="text-xs font-semibold px-1.5 py-0.5 rounded-full ${badgeClasses}">${done}/${total}</span>`;
+                btn.addEventListener('click', () => {
+                    currentTopic = key;
+                    appState.currentTopic = key;
+                    saveStateToStorage();
+                    renderTopicTabs();
+                    loadTopic(key);
+                });
+                container.appendChild(btn);
+            });
+        }
+
+        function loadTopic(topicKey) {
+            const container = document.getElementById('cardsContainer');
+            container.innerHTML = '';
+            resultsState = {};
+            activeInput = null;
+
+            const items = sentenceSets[topicKey].items;
+            items.forEach((item, idx) => {
+                const itemState = ensureTopicItemState(topicKey, idx);
+                const card = document.createElement('div');
+                card.id = `card-${idx}`;
+                card.className = "bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-700 transition-all";
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between gap-3 mb-3">
+                        <div class="flex items-start gap-3">
+                            <span class="flex-shrink-0 w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold flex items-center justify-center mt-0.5">${idx + 1}</span>
+                            <p class="text-base sm:text-lg font-medium text-slate-900 dark:text-slate-100 leading-snug">${item.ru}</p>
+                        </div>
+                        <button type="button" onclick="speakGerman('${escapeQuotes(item.correct)}')" class="flex-shrink-0 p-2 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 transition" title="Озвучить правильный вариант">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+                        </button>
+                    </div>
+
+                    <div class="space-y-3">
+                        <input
+                            type="text"
+                            id="input-${idx}"
+                            class="sentence-input w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition text-base"
+                            placeholder="Введите перевод на немецком..."
+                            autocomplete="off"
+                            spellcheck="false"
+                        />
+
+                        <!-- Кнопки управления карточкой -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="checkSentence(${idx})" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition shadow-sm">
+                                Проверить
+                            </button>
+                            <button type="button" onclick="toggleHint(${idx})" class="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:hover:bg-amber-900/50 dark:text-amber-300 text-sm font-medium transition border border-amber-200 dark:border-amber-800/50">
+                                Подсказка
+                            </button>
+                            <button type="button" onclick="showAnswer(${idx})" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 dark:text-slate-200 text-sm font-medium transition">
+                                Показать ответ
+                            </button>
+                        </div>
+
+                        <!-- Блок подсказки (скрыт по умолчанию) -->
+                        <div id="hint-${idx}" class="hidden p-3 rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800/40 text-sm text-amber-800 dark:text-amber-200">
+                            <span class="font-semibold">Подсказка:</span> ${item.hint}
+                        </div>
+
+                        <!-- Блок результата проверки и объяснения ошибок -->
+                        <div id="feedback-${idx}" class="hidden space-y-2.5 pt-2 border-t border-slate-100 dark:border-slate-700"></div>
+                    </div>
+                `;
+
+                container.appendChild(card);
+
+                const inputEl = card.querySelector(`#input-${idx}`);
+                inputEl.value = itemState.text || '';
+                inputEl.addEventListener('focus', () => { activeInput = inputEl; });
+                inputEl.addEventListener('input', () => {
+                    const st = ensureTopicItemState(currentTopic, idx);
+                    st.text = inputEl.value;
+                    saveStateToStorage();
+                });
+                inputEl.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        checkSentence(idx);
+                    }
+                });
+
+                // Если предложение уже проверялось ранее — восстанавливаем результат без увеличения попыток
+                if (itemState.status && itemState.text.trim()) {
+                    checkSentence(idx, { restore: true });
+                }
+            });
+
+            updateStats();
+        }
+
+        // ==========================================
+        // ЛОГИКА ПРОВЕРКИ И АНАЛИЗА ОШИБОК
+        // ==========================================
+        function normalizeText(str) {
+            return str
+                .trim()
+                .replace(/[.,!?;:"'„“()]/g, '')
+                .replace(/\s+/g, ' ');
+        }
+
+        function levenshtein(a, b) {
+            const matrix = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
+            for (let i = 0; i <= a.length; i++) matrix[i][0] = i;
+            for (let j = 0; j <= b.length; j++) matrix[0][j] = j;
+            for (let i = 1; i <= a.length; i++) {
+                for (let j = 1; j <= b.length; j++) {
+                    const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+                    matrix[i][j] = Math.min(
+                        matrix[i - 1][j] + 1,
+                        matrix[i][j - 1] + 1,
+                        matrix[i - 1][j - 1] + cost
+                    );
+                }
+            }
+            return matrix[a.length][b.length];
+        }
+
+        function replaceUmlautsWithAscii(word) {
+            return word
+                .replace(/ä/g, 'a').replace(/Ä/g, 'A')
+                .replace(/ö/g, 'o').replace(/Ö/g, 'O')
+                .replace(/ü/g, 'u').replace(/Ü/g, 'U')
+                .replace(/ß/g, 'ss');
+        }
+
+        function replaceUmlautsWithDigraph(word) {
+            return word
+                .replace(/ä/g, 'ae').replace(/Ä/g, 'Ae')
+                .replace(/ö/g, 'oe').replace(/Ö/g, 'Oe')
+                .replace(/ü/g, 'ue').replace(/Ü/g, 'Ue')
+                .replace(/ß/g, 'ss');
+        }
+
+        function highlightGenders(sentence, genderMap) {
+            if (!genderMap || Object.keys(genderMap).length === 0) return sentence;
+            return sentence.split(' ').map(token => {
+                const clean = token.replace(/[.,!?;:"'„“()]/g, '');
+                if (genderMap[clean]) {
+                    const cls = `gender-${genderMap[clean]}`;
+                    return token.replace(clean, `<span class="${cls}" title="Род существительного">${clean}</span>`);
+                }
+                return token;
+            }).join(' ');
+        function checkSentence(idx, options = {}) {
+            const isRestore = options.restore === true;
+            const item = sentenceSets[currentTopic].items[idx];
+            const inputEl = document.getElementById(`input-${idx}`);
+            const feedbackEl = document.getElementById(`feedback-${idx}`);
+            const cardEl = document.getElementById(`card-${idx}`);
+            const itemState = ensureTopicItemState(currentTopic, idx);
+
+            const userRaw = inputEl.value.trim();
+            if (!userRaw) {
+                feedbackEl.classList.remove('hidden');
+                feedbackEl.innerHTML = `<p class="text-sm text-rose-600 dark:text-rose-400">Пожалуйста, введите перевод перед проверкой.</p>`;
+                return;
+            }
+
+            const candidates = [item.correct, ...(item.alternatives || [])];
+            const userNorm = normalizeText(userRaw);
+
+            // Выбираем ближайший правильный вариант
+            let bestTarget = item.correct;
+            let bestDist = Infinity;
+
+            for (const cand of candidates) {
+                const candNorm = normalizeText(cand);
+                if (userNorm === candNorm) {
+                    bestTarget = cand;
+                    bestDist = 0;
+                    break;
+                }
+                const d = levenshtein(userNorm.toLowerCase(), candNorm.toLowerCase());
+                if (d < bestDist) {
+                    bestDist = d;
+                    bestTarget = cand;
+                }
+            }
+
+            const targetNorm = normalizeText(bestTarget);
+            const userWords = userNorm.split(' ');
+            const targetWords = targetNorm.split(' ');
+
+            let explanations = [];
+            let wordDiffHtml = '';
+            let hasCriticalError = false;
+            let hasMinorError = false;
+
+            // Сравнение по словам
+            const maxLen = Math.max(userWords.length, targetWords.length);
+            for (let i = 0; i < maxLen; i++) {
+                const u = userWords[i];
+                const t = targetWords[i];
+
+                if (u === undefined) {
+                    wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 text-sm line-through mr-1 mb-1" title="Пропущено">[${t}]</span>`;
+                    explanations.push(`Пропущено слово <strong>«${t}»</strong>.`);
+                    hasCriticalError = true;
+                    continue;
+                }
+                if (t === undefined) {
+                    wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 text-sm mr-1 mb-1" title="Лишнее слово">${u}</span>`;
+                    explanations.push(`Лишнее слово <strong>«${u}»</strong>.`);
+                    hasCriticalError = true;
+                    continue;
+                }
+
+                if (u === t) {
+                    wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 text-sm mr-1 mb-1">${u}</span>`;
+                } else if (u.toLowerCase() === t.toLowerCase()) {
+                    // Ошибка в регистре (заглавная/строчная буква)
+                    wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 text-sm border-b-2 border-amber-500 mr-1 mb-1">${u}</span>`;
+                    if (t[0] === t[0].toUpperCase() && i > 0) {
+                        explanations.push(`Ошибка регистра: существительное <strong>«${t}»</strong> в немецком языке всегда пишется с большой буквы (вы написали «${u}»).`);
+                    } else {
+                        explanations.push(`Ошибка регистра: должно быть <strong>«${t}»</strong> вместо «${u}».`);
+                    }
+                    hasMinorError = true;
+                } else if (
+                    replaceUmlautsWithAscii(u.toLowerCase()) === replaceUmlautsWithAscii(t.toLowerCase()) ||
+                    u.toLowerCase() === replaceUmlautsWithDigraph(t.toLowerCase())
+                ) {
+                    // Ошибка в умлауте или эсцет
+                    wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 text-sm border-b-2 border-amber-500 mr-1 mb-1">${u}</span>`;
+                    explanations.push(`Умлаут / ß: вы написали «${u}», а правильно <strong>«${t}»</strong>.`);
+                    hasMinorError = true;
+                } else if (ARTICLES.has(u.toLowerCase()) && ARTICLES.has(t.toLowerCase())) {
+                    // Ошибка в артикле
+                    wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 text-sm mr-1 mb-1">${u}</span>`;
+                    explanations.push(`Ошибка в артикле: должно быть <strong>«${t}»</strong> вместо «${u}».`);
+                    hasCriticalError = true;
+                } else {
+                    const wordDist = levenshtein(u.toLowerCase(), t.toLowerCase());
+                    if (wordDist <= 2 && t.length >= 4) {
+                        // Небольшая опечатка
+                        wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 text-sm mr-1 mb-1">${u}</span>`;
+                        explanations.push(`Небольшая опечатка: вы написали «${u}», правильно <strong>«${t}»</strong>.`);
+                        hasMinorError = true;
+                    } else {
+                        // Грубая ошибка / другое слово / порядок слов
+                        wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 text-sm mr-1 mb-1">${u}</span>`;
+                        if (targetWords.includes(u)) {
+                            explanations.push(`Проверьте порядок слов: слово <strong>«${u}»</strong> должно стоять в другом месте.`);
+                        } else {
+                            explanations.push(`Слово «${u}» отличается от правильного <strong>«${t}»</strong> (проверьте лексику или спряжение глагола).`);
+                        }
+                        hasCriticalError = true;
+                    }
+                }
+            }
+
+            // Определение общего статуса
+            let statusBadge = '';
+            if (!hasCriticalError && !hasMinorError) {
+                resultsState[idx] = 'correct';
+                itemState.status = 'correct';
+                cardEl.className = "bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border-2 border-emerald-400 dark:border-emerald-500/70 transition-all";
+                statusBadge = `<span class="inline-flex items-center gap-1 text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                    Отлично! Всё верно.
+                </span>`;
+            } else if (!hasCriticalError && hasMinorError) {
+                resultsState[idx] = 'almost';
+                itemState.status = 'almost';
+                cardEl.className = "bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border-2 border-amber-400 dark:border-amber-500/70 transition-all";
+                statusBadge = `<span class="inline-flex items-center gap-1 text-sm font-semibold text-amber-600 dark:text-amber-400">
+                    Почти правильно! Есть небольшие неточности:
+                </span>`;
+            } else {
+                resultsState[idx] = 'wrong';
+                itemState.status = 'wrong';
+                cardEl.className = "bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border-2 border-rose-400 dark:border-rose-500/70 transition-all";
+                statusBadge = `<span class="inline-flex items-center gap-1 text-sm font-semibold text-rose-600 dark:text-rose-400">
+                    Есть ошибки. Разберём их:
+                </span>`;
+            }
+
+            if (!isRestore) {
+                itemState.text = inputEl.value;
+                itemState.attempts = (itemState.attempts || 0) + 1;
+                saveStateToStorage();
+            }
+
+            const coloredCorrect = highlightGenders(bestTarget, item.genderMap);
+            const explanationsHtml = explanations.length > 0
+                ? `<ul class="list-disc list-inside text-sm text-slate-600 dark:text-slate-300 space-y-1">${explanations.map(e => `<li>${e}</li>`).join('')}</ul>`
+                : '';
+            const importedNoteHtml = itemState.note
+                ? `<div class="p-2.5 rounded-lg bg-indigo-50/70 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800/40 text-xs text-indigo-800 dark:text-indigo-200"><span class="font-semibold">Заметка:</span> ${itemState.note}</div>`
+                : '';
+
+            feedbackEl.classList.remove('hidden');
+            feedbackEl.innerHTML = `
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    ${statusBadge}
+                    <button type="button" onclick="speakGerman('${escapeQuotes(bestTarget)}')" class="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1">
+                        🔊 Озвучить
+                    </button>
+                </div>
+                <div class="flex flex-wrap items-center mt-1">${wordDiffHtml}</div>
+                ${explanationsHtml}
+                ${importedNoteHtml}
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 text-sm">
+                    <span class="text-slate-500 dark:text-slate-400 mr-1">Правильный вариант:</span>
+                    <span class="font-medium text-slate-900 dark:text-slate-100">${coloredCorrect}</span>
+                </div>
+            `;
+
+            updateStats();
+            renderTopicTabs();
+        }
+
+        function toggleHint(idx) {
+            const el = document.getElementById(`hint-${idx}`);
+            el.classList.toggle('hidden');
+        }
+
+        function showAnswer(idx) {
+            const item = sentenceSets[currentTopic].items[idx];
+            const feedbackEl = document.getElementById(`feedback-${idx}`);
+            const coloredCorrect = highlightGenders(item.correct, item.genderMap);
+
+            feedbackEl.classList.remove('hidden');
+            feedbackEl.innerHTML = `
+                <div class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800/40 text-sm flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <span class="text-indigo-700 dark:text-indigo-300 font-semibold mr-1">Ответ:</span>
+                        <span class="font-medium text-slate-900 dark:text-slate-100">${coloredCorrect}</span>
+                    </div>
+                    <button type="button" onclick="speakGerman('${escapeQuotes(item.correct)}')" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-700 hover:bg-indigo-50 transition">
+                        🔊 Озвучить
+                    </button>
+                </div>
+            `;
+        }
+
+        // ==========================================
+        // СТАТИСТИКА И ОЗВУЧКА
+        // ==========================================
+        function updateStats() {
+            const total = sentenceSets[currentTopic].items.length;
+            const checked = Object.keys(resultsState).length;
+            const correct = Object.values(resultsState).filter(s => s === 'correct').length;
+            const accuracy = checked > 0 ? Math.round((correct / checked) * 100) : 0;
+
+            // Общее количество попыток в текущей теме
+            const topicData = appState.topics[currentTopic] || {};
+            const totalAttempts = Object.values(topicData).reduce((sum, st) => sum + (st.attempts || 0), 0);
+
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statChecked').textContent = checked;
+            document.getElementById('statCorrect').textContent = correct;
+            document.getElementById('statAccuracy').textContent = `${accuracy}%`;
+            const attemptsEl = document.getElementById('statAttempts');
+            if (attemptsEl) attemptsEl.textContent = totalAttempts;
+
+            const progressPct = total > 0 ? Math.round((checked / total) * 100) : 0;
+            document.getElementById('progressBar').style.width = `${progressPct}%`;
+        }
+
+        function speakGerman(text) {
+            if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'de-DE';
+            utterance.rate = 0.9; // Чуть медленнее для уровня A1
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function escapeQuotes(str) {
+            return str.replace(/'/g, "\\'");
+        }
+    </script>
+</body>
+</html>
