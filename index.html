@@ -37,7 +37,6 @@
     <style>
         /* Плавные переходы и кастомные стили */
         body { font-family: 'Inter', sans-serif; }
-        .umlaut-btn:active { transform: scale(0.92); }
         /* Подсветка родов существительных */
         .gender-m { color: #2563eb; background-color: #eff6ff; border-bottom: 2px solid #93c5fd; padding: 0 3px; border-radius: 4px; }
         .dark .gender-m { color: #60a5fa; background-color: rgba(37, 99, 235, 0.2); border-bottom-color: #3b82f6; }
@@ -154,7 +153,7 @@
             </div>
         </section>
 
-        <!-- Переключатель наборов/тем и панель умлаутов -->
+        <!-- Переключатель наборов/тем -->
         <section aria-label="Тематические вкладки">
             <!-- Адаптивные вкладки с горизонтальной прокруткой на телефоне -->
             <div class="flex flex-nowrap overflow-x-auto no-scrollbar gap-2 pb-1 -mx-4 px-4 sm:mx-0 sm:px-0 sm:flex-wrap" id="topicTabs">
@@ -162,19 +161,8 @@
             </div>
         </section>
 
-        <!-- Липкая панель спецсимволов (умлауты) -->
-        <div class="sticky top-[68px] z-20 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm rounded-xl p-2.5 border border-slate-200 dark:border-slate-700 shadow-sm flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-xs font-medium text-slate-500 dark:text-slate-400 mr-1">Вставить:</span>
-                <button type="button" data-char="ä" class="umlaut-btn w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold text-base transition border border-slate-200 dark:border-slate-600">ä</button>
-                <button type="button" data-char="ö" class="umlaut-btn w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold text-base transition border border-slate-200 dark:border-slate-600">ö</button>
-                <button type="button" data-char="ü" class="umlaut-btn w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold text-base transition border border-slate-200 dark:border-slate-600">ü</button>
-                <button type="button" data-char="ß" class="umlaut-btn w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold text-base transition border border-slate-200 dark:border-slate-600">ß</button>
-                <span class="w-px h-5 bg-slate-200 dark:bg-slate-600 mx-1"></span>
-                <button type="button" data-char="Ä" class="umlaut-btn w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold text-base transition border border-slate-200 dark:border-slate-600">Ä</button>
-                <button type="button" data-char="Ö" class="umlaut-btn w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold text-base transition border border-slate-200 dark:border-slate-600">Ö</button>
-                <button type="button" data-char="Ü" class="umlaut-btn w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-indigo-100 dark:hover:bg-indigo-900/50 hover:text-indigo-700 dark:hover:text-indigo-300 font-semibold text-base transition border border-slate-200 dark:border-slate-600">Ü</button>
-            </div>
+        <!-- Панель проверки и управления карточками -->
+        <div class="sticky top-[68px] z-20 bg-white/95 dark:bg-slate-800/95 backdrop-blur-sm rounded-xl p-2.5 border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-end gap-2">
             <div class="flex items-center gap-2">
                 <button id="checkAllBtn" class="text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
                     Проверить все
@@ -428,10 +416,27 @@
             daily_5: ["Morgen", "ich", "gehe", "spazieren"]
         };
 
+        const wordArticles = {
+            intro_2: { 2: { article: "das", noun: "Deutsch" }, 3: { article: "die", noun: "Sprache" }, 5: { article: "der", noun: "Tag" } },
+            intro_3: { 4: { article: "die", noun: "Arbeit" } },
+            intro_4: { 4: { article: "die", noun: "Wohnung" } },
+            city_1: { 3: { article: "der", noun: "Supermarkt" } },
+            city_2: { 3: { article: "der", noun: "Apfel" } },
+            city_3: { 3: { article: "das", noun: "Brot" }, 5: { article: "die", noun: "Milch" } },
+            city_4: { 0: { article: "der", noun: "Bus" }, 4: { article: "die", noun: "Minute" } },
+            city_5: { 3: { article: "die", noun: "Karte" } },
+            work_1: { 3: { article: "das", noun: "Lager" }, 5: { article: "der", noun: "Montag" }, 7: { article: "der", noun: "Freitag" } },
+            work_2: { 2: { article: "die", noun: "Schicht" } },
+            work_4: { 2: { article: "die", noun: "Uhr" } },
+            work_5: { 2: { article: "die", noun: "Pause" } },
+            daily_1: { 2: { article: "der", noun: "Kaffee" } },
+            daily_2: { 0: { article: "der", noun: "Abend" } },
+            daily_3: { 3: { article: "die", noun: "Musik" } }
+        };
+
         // Состояние приложения
         const STORAGE_KEY = 'german_trainer_a1_state_v1';
         let currentTopic = "intro";
-        let activeInput = null;
         let showGenderColors = true;
         let resultsState = {}; // { index: 'correct' | 'almost' | 'wrong' }
 
@@ -582,13 +587,6 @@
                     if (inputEl && inputEl.value.trim()) {
                         checkSentence(idx);
                     }
-                });
-            });
-
-            // Панель быстрого ввода умлаутов
-            document.querySelectorAll('.umlaut-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    insertCharIntoActiveInput(btn.dataset.char);
                 });
             });
 
@@ -763,31 +761,6 @@
             reader.readAsText(file);
         }
 
-        function insertCharIntoActiveInput(char) {
-            // Если ни одно поле не было в фокусе, берем первое поле на странице
-            if (!activeInput || !document.body.contains(activeInput)) {
-                activeInput = document.querySelector('.sentence-input');
-            }
-            if (!activeInput) return;
-
-            const start = activeInput.selectionStart;
-            const end = activeInput.selectionEnd;
-            const value = activeInput.value;
-
-            activeInput.value = value.substring(0, start) + char + value.substring(end);
-            activeInput.focus();
-            activeInput.selectionStart = activeInput.selectionEnd = start + char.length;
-
-            // Сохраняем введённый умлаут в localStorage
-            const match = activeInput.id.match(/^input-(\d+)$/);
-            if (match) {
-                const idx = Number(match[1]);
-                const itemState = ensureTopicItemState(currentTopic, idx);
-                itemState.text = activeInput.value;
-                saveStateToStorage();
-            }
-        }
-
         // ==========================================
         // РЕНДЕРИНГ ИНТЕРФЕЙСА
         // ==========================================
@@ -815,7 +788,11 @@
                 if (!match || !translations[currentIndex]) return escapeHtml(part);
 
                 const [, leading, word, trailing] = match;
-                return `${escapeHtml(leading)}<button type="button" class="word-translation-trigger rounded px-0.5 border-b border-dotted border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-900/40 dark:hover:text-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" data-word-index="${currentIndex}" data-german="${escapeHtml(translations[currentIndex])}" aria-label="Показать перевод слова ${escapeHtml(word)}">${escapeHtml(word)}</button>${escapeHtml(trailing)}`;
+                const articleData = wordArticles[item.id]?.[currentIndex];
+                const articleAttributes = articleData
+                    ? `data-article="${articleData.article}" data-noun="${escapeHtml(articleData.noun)}"`
+                    : '';
+                return `${escapeHtml(leading)}<button type="button" class="word-translation-trigger rounded px-0.5 border-b border-dotted border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-900/40 dark:hover:text-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" data-word-index="${currentIndex}" data-german="${escapeHtml(translations[currentIndex])}" ${articleAttributes} aria-label="Показать перевод слова ${escapeHtml(word)}">${escapeHtml(word)}</button>${escapeHtml(trailing)}`;
             }).join('');
         }
 
@@ -855,7 +832,6 @@
             const container = document.getElementById('cardsContainer');
             container.innerHTML = '';
             resultsState = {};
-            activeInput = null;
 
             const items = sentenceSets[topicKey].items;
             items.forEach((item, idx) => {
@@ -924,7 +900,15 @@
                             return;
                         }
 
-                        translationEl.textContent = `${wordButton.textContent.trim()} → ${wordButton.dataset.german}`;
+                        const article = wordButton.dataset.article;
+                        const noun = wordButton.dataset.noun;
+                        const translation = wordButton.dataset.german;
+                        const genderClass = { der: 'gender-m', die: 'gender-f', das: 'gender-n' }[article];
+
+                        translationEl.className = `mt-2 w-fit rounded-lg px-3 py-1.5 text-sm font-medium ${genderClass || 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300'}`;
+                        translationEl.textContent = article
+                            ? `${wordButton.textContent.trim()} → ${article} ${noun}${translation.toLowerCase() === noun.toLowerCase() ? '' : ` (${translation})`}`
+                            : `${wordButton.textContent.trim()} → ${translation}`;
                         translationEl.dataset.wordIndex = wordButton.dataset.wordIndex;
                         translationEl.classList.remove('hidden');
                     });
@@ -932,7 +916,6 @@
 
                 const inputEl = card.querySelector(`#input-${idx}`);
                 inputEl.value = itemState.text || '';
-                inputEl.addEventListener('focus', () => { activeInput = inputEl; });
                 inputEl.addEventListener('input', () => {
                     const st = ensureTopicItemState(currentTopic, idx);
                     st.text = inputEl.value;
