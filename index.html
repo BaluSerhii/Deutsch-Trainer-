@@ -393,45 +393,96 @@
             }
         };
 
-        const wordTranslations = {
-            intro_1: ["Ich", "heiße", "Serhii", "ich", "wohne", "in", "Dresden"],
-            intro_2: ["Ich", "lerne", "Deutsch", "Sprache", "jeden", "Tag"],
-            intro_3: ["Ich", "habe", "eine", "gute", "Arbeit"],
-            intro_4: ["Wir", "wohnen", "in einer", "kleinen", "Wohnung"],
-            intro_5: ["Woher", "kommst", "du"],
-            city_1: ["Wo", "ist", "nächste", "Supermarkt"],
-            city_2: ["Wie viel", "kostet", "dieser", "Apfel"],
-            city_3: ["Ich", "möchte", "kaufen", "Brot", "und", "Milch"],
-            city_4: ["Bus", "kommt", "in", "fünf", "Minuten"],
-            city_5: ["Haben", "Sie", "eine", "Karte"],
-            work_1: ["Ich", "arbeite", "im", "Lager", "von", "Montag", "bis", "Freitag"],
-            work_2: ["Wann", "beginnt", "die Schicht"],
-            work_3: ["Heute", "habe", "ich", "viel", "zu tun"],
-            work_4: ["Um", "wie viel", "Uhr", "stehst du", "auf"],
-            work_5: ["Ich", "mache", "Pause"],
-            daily_1: ["Ich", "brauche", "Kaffee", "um", "aufzuwachen"],
-            daily_2: ["Am Abend", "ich", "lese", "ein Buch"],
-            daily_3: ["Ich", "oft", "höre", "Musik"],
-            daily_4: ["Jetzt", "ich", "gehe", "nach Hause"],
-            daily_5: ["Morgen", "ich", "gehe", "spazieren"]
-        };
-
-        const wordArticles = {
-            intro_2: { 2: { article: "das", noun: "Deutsch" }, 3: { article: "die", noun: "Sprache" }, 5: { article: "der", noun: "Tag" } },
-            intro_3: { 4: { article: "die", noun: "Arbeit" } },
-            intro_4: { 4: { article: "die", noun: "Wohnung" } },
-            city_1: { 3: { article: "der", noun: "Supermarkt" } },
-            city_2: { 3: { article: "der", noun: "Apfel" } },
-            city_3: { 3: { article: "das", noun: "Brot" }, 5: { article: "die", noun: "Milch" } },
-            city_4: { 0: { article: "der", noun: "Bus" }, 4: { article: "die", noun: "Minute" } },
-            city_5: { 3: { article: "die", noun: "Karte" } },
-            work_1: { 3: { article: "das", noun: "Lager" }, 5: { article: "der", noun: "Montag" }, 7: { article: "der", noun: "Freitag" } },
-            work_2: { 2: { article: "die", noun: "Schicht" } },
-            work_4: { 2: { article: "die", noun: "Uhr" } },
-            work_5: { 2: { article: "die", noun: "Pause" } },
-            daily_1: { 2: { article: "der", noun: "Kaffee" } },
-            daily_2: { 0: { article: "der", noun: "Abend" } },
-            daily_3: { 3: { article: "die", noun: "Musik" } }
+        const sentenceAlignments = {
+            intro_1: [
+                { ru: "Меня зовут", de: "Ich heiße" },
+                { ru: "Сергей", de: "Serhii" },
+                { ru: "я живу", de: "ich wohne" },
+                { ru: "в Дрездене", de: "in Dresden" }
+            ],
+            intro_2: [
+                { ru: "Я учу", de: "Ich lerne" },
+                { ru: "немецкий язык", de: "Deutsch" },
+                { ru: "каждый день", de: "jeden Tag", gender: "m", noun: "Tag" }
+            ],
+            intro_3: [
+                { ru: "У меня есть", de: "Ich habe" },
+                { ru: "хорошая работа", de: "eine gute Arbeit", gender: "f", noun: "Arbeit" }
+            ],
+            intro_4: [
+                { ru: "Мы живём", de: "Wir wohnen" },
+                { ru: "в маленькой квартире", de: "in einer kleinen Wohnung", gender: "f", noun: "Wohnung" }
+            ],
+            intro_5: [
+                { ru: "Откуда", de: "Woher" },
+                { ru: "ты приехал", de: "kommst du" }
+            ],
+            city_1: [
+                { ru: "Где находится", de: "Wo ist" },
+                { ru: "ближайший супермаркет", de: "der nächste Supermarkt", gender: "m", noun: "Supermarkt" }
+            ],
+            city_2: [
+                { ru: "Сколько стоит", de: "Wie viel kostet" },
+                { ru: "это яблоко", de: "dieser Apfel", gender: "m", noun: "Apfel" }
+            ],
+            city_3: [
+                { ru: "Я хочу", de: "Ich möchte" },
+                { ru: "купить", de: "kaufen" },
+                { ru: "хлеб и молоко", de: "Brot und Milch" }
+            ],
+            city_4: [
+                { ru: "Автобус", de: "der Bus", gender: "m", noun: "Bus" },
+                { ru: "приезжает", de: "kommt" },
+                { ru: "через пять минут", de: "in fünf Minuten", gender: "f", noun: "Minute" }
+            ],
+            city_5: [
+                { ru: "У вас есть", de: "Haben Sie" },
+                { ru: "карта", de: "eine Karte", gender: "f", noun: "Karte" }
+            ],
+            work_1: [
+                { ru: "Я работаю", de: "Ich arbeite" },
+                { ru: "на складе", de: "im Lager", gender: "n", noun: "Lager" },
+                { ru: "с понедельника по пятницу", de: "von Montag bis Freitag" }
+            ],
+            work_2: [
+                { ru: "Когда начинается", de: "Wann beginnt" },
+                { ru: "смена", de: "die Schicht", gender: "f", noun: "Schicht" }
+            ],
+            work_3: [
+                { ru: "Сегодня", de: "Heute" },
+                { ru: "у меня много дел", de: "habe ich viel zu tun" }
+            ],
+            work_4: [
+                { ru: "В котором часу", de: "Um wie viel Uhr", gender: "f", noun: "Uhr" },
+                { ru: "ты встаёшь", de: "stehst du auf" }
+            ],
+            work_5: [
+                { ru: "Я делаю", de: "Ich mache" },
+                { ru: "перерыв", de: "eine Pause", gender: "f", noun: "Pause" }
+            ],
+            daily_1: [
+                { ru: "Мне нужен", de: "Ich brauche" },
+                { ru: "кофе", de: "Kaffee", gender: "m", noun: "Kaffee" },
+                { ru: "чтобы проснуться", de: "um aufzuwachen" }
+            ],
+            daily_2: [
+                { ru: "Вечером", de: "Am Abend", gender: "m", noun: "Abend" },
+                { ru: "я читаю", de: "lese ich" },
+                { ru: "книгу", de: "ein Buch", gender: "n", noun: "Buch" }
+            ],
+            daily_3: [
+                { ru: "Я часто слушаю", de: "Ich höre oft" },
+                { ru: "музыку", de: "Musik", gender: "f", noun: "Musik" }
+            ],
+            daily_4: [
+                { ru: "Сейчас", de: "Jetzt" },
+                { ru: "я иду", de: "gehe ich" },
+                { ru: "домой", de: "nach Hause" }
+            ],
+            daily_5: [
+                { ru: "Завтра", de: "Morgen" },
+                { ru: "я пойду гулять", de: "gehe ich spazieren" }
+            ]
         };
 
         // Состояние приложения
@@ -573,6 +624,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             loadStateFromStorage();
             applyVisualPreferences();
+            validateSentenceAlignments();
             renderTopicTabs();
             loadTopic(currentTopic);
             setupGlobalEvents();
@@ -776,24 +828,114 @@
             return { done, total };
         }
 
+        function escapeRegExp(value) {
+            return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        }
+
+        function findAlignmentMatches(item) {
+            const alignments = sentenceAlignments[item.id];
+            if (!Array.isArray(alignments)) return [];
+
+            const matches = [];
+            alignments.forEach(alignment => {
+                if (!alignment || typeof alignment.ru !== 'string' || typeof alignment.de !== 'string' || !alignment.ru.trim()) return;
+
+                const phrasePattern = alignment.ru.trim().split(/\s+/).map(escapeRegExp).join('\\s+');
+                if (!phrasePattern) return;
+
+                const phraseRegex = new RegExp(phrasePattern, 'giu');
+                let match;
+                while ((match = phraseRegex.exec(item.ru)) !== null) {
+                    const before = Array.from(item.ru.slice(0, match.index)).pop() || '';
+                    const after = Array.from(item.ru.slice(match.index + match[0].length))[0] || '';
+                    if (/[\p{L}\p{N}]/u.test(before) || /[\p{L}\p{N}]/u.test(after)) continue;
+
+                    matches.push({
+                        start: match.index,
+                        end: match.index + match[0].length,
+                        text: match[0],
+                        alignment
+                    });
+                }
+            });
+
+            return matches.sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
+        }
+
+        function validateSentenceAlignments() {
+            const knownIds = new Set();
+
+            Object.values(sentenceSets).forEach(topic => {
+                topic.items.forEach(item => {
+                    knownIds.add(item.id);
+                    const alignments = sentenceAlignments[item.id];
+                    if (!Array.isArray(alignments) || alignments.length === 0) {
+                        console.warn(`Для карточки "${item.id}" не задан явный перевод alignment.`);
+                        return;
+                    }
+
+                    const matches = findAlignmentMatches(item);
+                    alignments.forEach(alignment => {
+                        if (!alignment || typeof alignment.ru !== 'string' || typeof alignment.de !== 'string' || !alignment.ru.trim() || !alignment.de.trim()) {
+                            console.warn(`Некорректная запись alignment в карточке "${item.id}".`, alignment);
+                            return;
+                        }
+                        if (!matches.some(match => match.alignment === alignment)) {
+                            console.warn(`Фраза alignment "${alignment.ru}" не найдена в карточке "${item.id}".`);
+                        }
+                        if (alignment.gender && !['m', 'f', 'n'].includes(alignment.gender)) {
+                            console.warn(`Неизвестный род в alignment "${alignment.ru}" карточки "${item.id}".`);
+                        }
+                        if ((alignment.gender && typeof alignment.noun !== 'string') || (alignment.noun && !alignment.gender)) {
+                            console.warn(`Для существительного в alignment "${alignment.ru}" карточки "${item.id}" некорректно указаны род или словарная форма.`);
+                        }
+                    });
+
+                    let furthestMatchEnd = -1;
+                    matches.forEach(match => {
+                        if (match.start < furthestMatchEnd) {
+                            console.warn(`Перекрывающийся alignment "${match.text}" в карточке "${item.id}".`);
+                        }
+                        furthestMatchEnd = Math.max(furthestMatchEnd, match.end);
+                    });
+
+                    const uncoveredWords = [...item.ru.matchAll(/[\p{L}\p{N}-]+/gu)]
+                        .filter(word => !matches.some(match =>
+                            word.index >= match.start && word.index + word[0].length <= match.end
+                        ));
+                    uncoveredWords.forEach(word => {
+                        console.warn(`Для слова "${word[0]}" карточки "${item.id}" нет явного alignment.`);
+                    });
+                });
+            });
+
+            Object.keys(sentenceAlignments).forEach(itemId => {
+                if (!knownIds.has(itemId)) {
+                    console.warn(`Alignment задан для неизвестной карточки "${itemId}".`);
+                }
+            });
+        }
+
         function renderRussianSentence(item) {
-            const translations = wordTranslations[item.id] || [];
-            let wordIndex = 0;
+            const matches = findAlignmentMatches(item);
+            let cursor = 0;
+            let html = '';
 
-            return item.ru.split(/(\s+)/).map(part => {
-                if (/^\s+$/.test(part)) return part;
+            matches.forEach(match => {
+                if (match.start < cursor) return;
 
-                const match = part.match(/^([^\p{L}\p{N}]*)([\p{L}\p{N}-]+)([^\p{L}\p{N}]*)$/u);
-                const currentIndex = wordIndex++;
-                if (!match || !translations[currentIndex]) return escapeHtml(part);
-
-                const [, leading, word, trailing] = match;
-                const articleData = wordArticles[item.id]?.[currentIndex];
-                const articleAttributes = articleData
-                    ? `data-article="${articleData.article}" data-noun="${escapeHtml(articleData.noun)}"`
+                const { alignment } = match;
+                const genderClass = { m: 'gender-m', f: 'gender-f', n: 'gender-n' }[alignment.gender];
+                const genderAttributes = genderClass
+                    ? `data-gender="${alignment.gender}" data-noun="${escapeHtml(alignment.noun || '')}"`
                     : '';
-                return `${escapeHtml(leading)}<button type="button" class="word-translation-trigger rounded px-0.5 border-b border-dotted border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-900/40 dark:hover:text-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" data-word-index="${currentIndex}" data-german="${escapeHtml(translations[currentIndex])}" ${articleAttributes} aria-label="Показать перевод слова ${escapeHtml(word)}">${escapeHtml(word)}</button>${escapeHtml(trailing)}`;
-            }).join('');
+
+                html += escapeHtml(item.ru.slice(cursor, match.start));
+                html += `<button type="button" class="word-translation-trigger rounded px-0.5 border-b border-dotted border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 dark:hover:bg-indigo-900/40 dark:hover:text-indigo-300 focus:outline-none focus:ring-2 focus:ring-indigo-500" data-source="${escapeHtml(match.text)}" data-translation="${escapeHtml(alignment.de)}" ${genderAttributes} aria-label="Показать перевод фразы ${escapeHtml(match.text)}">${escapeHtml(match.text)}</button>`;
+                cursor = match.end;
+            });
+
+            return html + escapeHtml(item.ru.slice(cursor));
         }
 
         function renderTopicTabs() {
@@ -892,24 +1034,23 @@
                 card.querySelectorAll('.word-translation-trigger').forEach(wordButton => {
                     wordButton.addEventListener('click', () => {
                         const translationEl = card.querySelector(`#word-translation-${idx}`);
-                        const isSameWord = translationEl.dataset.wordIndex === wordButton.dataset.wordIndex;
+                        const isSamePhrase = translationEl.dataset.source === wordButton.dataset.source;
                         const isVisible = !translationEl.classList.contains('hidden');
 
-                        if (isSameWord && isVisible) {
+                        if (isSamePhrase && isVisible) {
                             translationEl.classList.add('hidden');
                             return;
                         }
 
-                        const article = wordButton.dataset.article;
                         const noun = wordButton.dataset.noun;
-                        const translation = wordButton.dataset.german;
-                        const genderClass = { der: 'gender-m', die: 'gender-f', das: 'gender-n' }[article];
+                        const gender = wordButton.dataset.gender;
+                        const article = { m: 'der', f: 'die', n: 'das' }[gender];
+                        const genderClass = { m: 'gender-m', f: 'gender-f', n: 'gender-n' }[gender];
+                        const dictionaryForm = article && noun ? ` (${article} ${noun})` : '';
 
                         translationEl.className = `mt-2 w-fit rounded-lg px-3 py-1.5 text-sm font-medium ${genderClass || 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300'}`;
-                        translationEl.textContent = article
-                            ? `${wordButton.textContent.trim()} → ${article} ${noun}${translation.toLowerCase() === noun.toLowerCase() ? '' : ` (${translation})`}`
-                            : `${wordButton.textContent.trim()} → ${translation}`;
-                        translationEl.dataset.wordIndex = wordButton.dataset.wordIndex;
+                        translationEl.textContent = `${wordButton.dataset.source} → ${wordButton.dataset.translation}${dictionaryForm}`;
+                        translationEl.dataset.source = wordButton.dataset.source;
                         translationEl.classList.remove('hidden');
                     });
                 });
