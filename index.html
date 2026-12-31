@@ -4,18 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DeutschTrainer A1 — Тренажер перевода</title>
+    <link rel="icon" href="data:,">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
+        if (window.tailwind) {
+            tailwind.config = {
+                darkMode: 'class',
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Inter', 'system-ui', 'sans-serif'],
+                        }
                     }
                 }
-            }
+            };
         }
     </script>
     <!-- Google Fonts: Inter -->
@@ -186,10 +189,10 @@
     </footer>
 
     <!-- Модальное окно подтверждения сброса прогресса -->
-    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="confirmResetTitle" aria-describedby="confirmResetDescription">
         <div class="bg-white dark:bg-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200 dark:border-slate-700 space-y-4">
-            <h3 class="text-lg font-bold text-slate-900 dark:text-slate-100">Сбросить весь прогресс?</h3>
-            <p class="text-sm text-slate-600 dark:text-slate-300">
+            <h3 id="confirmResetTitle" class="text-lg font-bold text-slate-900 dark:text-slate-100">Сбросить весь прогресс?</h3>
+            <p id="confirmResetDescription" class="text-sm text-slate-600 dark:text-slate-300">
                 Все введённые переводы, статусы проверки и счётчик попыток во всех темах будут удалены из браузера.
             </p>
             <div class="flex items-center justify-end gap-2 pt-2">
@@ -414,6 +417,39 @@
             };
         }
 
+        function sanitizeTopics(topics) {
+            const safeTopics = {};
+
+            if (!topics || typeof topics !== 'object' || Array.isArray(topics)) {
+                return safeTopics;
+            }
+
+            Object.entries(sentenceSets).forEach(([topicKey, topicData]) => {
+                if (!topics[topicKey] || typeof topics[topicKey] !== 'object' || Array.isArray(topics[topicKey])) {
+                    return;
+                }
+
+                safeTopics[topicKey] = {};
+                topicData.items.forEach((_, idx) => {
+                    const entry = topics[topicKey][idx];
+                    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return;
+
+                    const validStatus = entry.status === 'correct' || entry.status === 'almost' || entry.status === 'wrong'
+                        ? entry.status
+                        : null;
+
+                    safeTopics[topicKey][idx] = {
+                        text: typeof entry.text === 'string' ? entry.text : '',
+                        status: validStatus,
+                        attempts: Number.isFinite(Number(entry.attempts)) ? Math.max(0, Math.trunc(Number(entry.attempts))) : 0,
+                        note: typeof entry.note === 'string' ? entry.note : ''
+                    };
+                });
+            });
+
+            return safeTopics;
+        }
+
         function ensureTopicItemState(topicKey, idx) {
             if (!appState.topics[topicKey]) {
                 appState.topics[topicKey] = {};
@@ -435,7 +471,7 @@
                         currentTopic: sentenceSets[parsed.currentTopic] ? parsed.currentTopic : "intro",
                         theme: parsed.theme === "dark" ? "dark" : "light",
                         showGenderColors: parsed.showGenderColors !== false,
-                        topics: parsed.topics && typeof parsed.topics === 'object' ? parsed.topics : {}
+                        topics: sanitizeTopics(parsed.topics)
                     };
                 }
             } catch (e) {
@@ -562,6 +598,7 @@
             document.getElementById('resetAllProgressBtn').addEventListener('click', () => {
                 confirmModal.classList.remove('hidden');
                 confirmModal.classList.add('flex');
+                document.getElementById('cancelResetBtn').focus();
             });
             document.getElementById('cancelResetBtn').addEventListener('click', () => {
                 confirmModal.classList.add('hidden');
@@ -569,6 +606,12 @@
             });
             confirmModal.addEventListener('click', (e) => {
                 if (e.target === confirmModal) {
+                    confirmModal.classList.add('hidden');
+                    confirmModal.classList.remove('flex');
+                }
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !confirmModal.classList.contains('hidden')) {
                     confirmModal.classList.add('hidden');
                     confirmModal.classList.remove('flex');
                 }
@@ -664,7 +707,7 @@
                             currentTopic: sentenceSets[parsed.currentTopic] ? parsed.currentTopic : 'intro',
                             theme: parsed.theme === 'dark' ? 'dark' : 'light',
                             showGenderColors: parsed.showGenderColors !== false,
-                            topics: parsed.topics
+                            topics: sanitizeTopics(parsed.topics)
                         };
                     } else {
                         throw new Error('Неподдерживаемая структура JSON');
@@ -896,6 +939,8 @@
                 }
                 return token;
             }).join(' ');
+        }
+
         function checkSentence(idx, options = {}) {
             const isRestore = options.restore === true;
             const item = sentenceSets[currentTopic].items[idx];
@@ -1041,7 +1086,7 @@
                 ? `<ul class="list-disc list-inside text-sm text-slate-600 dark:text-slate-300 space-y-1">${explanations.map(e => `<li>${e}</li>`).join('')}</ul>`
                 : '';
             const importedNoteHtml = itemState.note
-                ? `<div class="p-2.5 rounded-lg bg-indigo-50/70 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800/40 text-xs text-indigo-800 dark:text-indigo-200"><span class="font-semibold">Заметка:</span> ${itemState.note}</div>`
+                ? `<div class="p-2.5 rounded-lg bg-indigo-50/70 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800/40 text-xs text-indigo-800 dark:text-indigo-200"><span class="font-semibold">Заметка:</span> ${escapeHtml(itemState.note)}</div>`
                 : '';
 
             feedbackEl.classList.remove('hidden');
@@ -1124,6 +1169,15 @@
 
         function escapeQuotes(str) {
             return str.replace(/'/g, "\\'");
+        }
+
+        function escapeHtml(value) {
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
         }
     </script>
 </body>
