@@ -535,15 +535,20 @@
                 title: tab.title.slice(0, 120),
                 createdAt: typeof tab.createdAt === 'string' ? tab.createdAt : new Date().toISOString(),
                 archivedAt: typeof tab.archivedAt === 'string' ? tab.archivedAt : null,
-                items: tab.items.filter(item => item && typeof item === 'object' && typeof item.ru === 'string' && typeof item.correct === 'string' && Array.isArray(item.alignments))
+                items: tab.items.filter(item => item && typeof item === 'object' &&
+                    typeof item.ru === 'string' &&
+                    typeof (typeof item.de === 'string' ? item.de : item.correct) === 'string')
                     .map((item, idx) => ({
                         id: typeof item.id === 'string' ? item.id : `${tab.id}_${idx + 1}`,
                         ru: item.ru.slice(0, 1000),
-                        correct: item.correct.slice(0, 1000),
+                        correct: (typeof item.de === 'string' ? item.de : item.correct).slice(0, 1000),
                         alternatives: Array.isArray(item.alternatives) ? item.alternatives.filter(value => typeof value === 'string').slice(0, 20) : [],
+                        de_alt: Array.isArray(item.de_alt)
+                            ? item.de_alt.filter(value => typeof value === 'string' && value.trim()).map(value => value.trim()).slice(0, 20)
+                            : [],
                         hint: typeof item.hint === 'string' ? item.hint.slice(0, 2000) : '',
                         genderMap: sanitizeGenderMap(item.genderMap),
-                        alignments: item.alignments.filter(alignment =>
+                        alignments: (Array.isArray(item.alignments) ? item.alignments : []).filter(alignment =>
                             alignment && typeof alignment.ru === 'string' && alignment.ru.trim() &&
                             typeof alignment.de === 'string' && alignment.de.trim()
                         ).map(alignment => ({
@@ -714,6 +719,15 @@
 
         // Известные немецкие артикли для анализа ошибок
         const ARTICLES = new Set(['der', 'die', 'das', 'den', 'dem', 'des', 'ein', 'eine', 'einen', 'einem', 'einer']);
+        const INFLECTION_FORM_GROUPS = [
+            new Set(['ein', 'eine', 'einen', 'einem', 'einer', 'eines']),
+            new Set(['der', 'die', 'das', 'den', 'dem', 'des']),
+            new Set(['kein', 'keine', 'keinen', 'keinem', 'keiner', 'keines'])
+        ];
+        const VERB_FORM_GROUPS = [
+            new Set(['haben', 'habe', 'hast', 'hat', 'habt']),
+            new Set(['sein', 'bin', 'bist', 'ist', 'sind', 'seid'])
+        ];
 
         // ==========================================
         // ИНИЦИАЛИЗАЦИЯ
@@ -878,12 +892,9 @@
                 if (!source || typeof source !== 'object' || typeof source.ru !== 'string' || !source.ru.trim()) {
                     throw new Error(`В карточке ${idx + 1} отсутствует русское предложение ru.`);
                 }
-                const correct = typeof source.correct === 'string' ? source.correct : source.de;
+                const correct = typeof source.de === 'string' ? source.de : source.correct;
                 if (typeof correct !== 'string' || !correct.trim()) {
                     throw new Error(`В карточке ${idx + 1} отсутствует немецкий ответ correct/de.`);
-                }
-                if (!Array.isArray(source.alignments) || source.alignments.length === 0) {
-                    throw new Error(`В карточке ${idx + 1} необходимо задать явный массив alignments.`);
                 }
 
                 const item = {
@@ -891,9 +902,12 @@
                     ru: source.ru.trim(),
                     correct: correct.trim(),
                     alternatives: Array.isArray(source.alternatives) ? source.alternatives.filter(value => typeof value === 'string') : [],
+                    de_alt: Array.isArray(source.de_alt)
+                        ? source.de_alt.filter(value => typeof value === 'string' && value.trim()).map(value => value.trim()).slice(0, 20)
+                        : [],
                     hint: typeof source.hint === 'string' ? source.hint : '',
                     genderMap: sanitizeGenderMap(source.genderMap),
-                    alignments: source.alignments
+                    alignments: Array.isArray(source.alignments) ? source.alignments : []
                 };
                 const validAlignments = item.alignments.every(alignment =>
                     alignment && typeof alignment.ru === 'string' && alignment.ru.trim() &&
@@ -903,14 +917,16 @@
                 if (!validAlignments) {
                     throw new Error(`В карточке ${idx + 1} каждое выравнивание должно содержать непустые ru и de.`);
                 }
-                const matches = findAlignmentMatches(item);
-                if (item.alignments.some(alignment => !matches.some(match => match.alignment === alignment))) {
-                    throw new Error(`В карточке ${idx + 1} одна или несколько фраз alignment.ru не найдены в ru.`);
-                }
-                const orderedMatches = [...matches].sort((a, b) => a.start - b.start || b.end - a.end);
-                for (let matchIdx = 1; matchIdx < orderedMatches.length; matchIdx++) {
-                    if (orderedMatches[matchIdx].start < orderedMatches[matchIdx - 1].end) {
-                        throw new Error(`В карточке ${idx + 1} найдены перекрывающиеся фразы alignments.`);
+                if (item.alignments.length > 0) {
+                    const matches = findAlignmentMatches(item);
+                    if (item.alignments.some(alignment => !matches.some(match => match.alignment === alignment))) {
+                        throw new Error(`В карточке ${idx + 1} одна или несколько фраз alignment.ru не найдены в ru.`);
+                    }
+                    const orderedMatches = [...matches].sort((a, b) => a.start - b.start || b.end - a.end);
+                    for (let matchIdx = 1; matchIdx < orderedMatches.length; matchIdx++) {
+                        if (orderedMatches[matchIdx].start < orderedMatches[matchIdx - 1].end) {
+                            throw new Error(`В карточке ${idx + 1} найдены перекрывающиеся фразы alignments.`);
+                        }
                     }
                 }
                 item.alignments = item.alignments.map(alignment => ({
@@ -1483,7 +1499,7 @@
         // ==========================================
         function normalizeComparisonToken(token) {
             return token
-                .replace(/^\p{P}+|\p{P}+$/gu, '')
+                .replace(/[.,!?;:]/g, '')
                 .toLocaleLowerCase('de');
         }
 
@@ -1567,6 +1583,37 @@
             return `Лишнее слово <strong>«${escapeHtml(article.text)}»</strong>. Артикль и падеж: <strong>die ${escapeHtml(noun)}</strong> — женский род; после <strong>mit</strong> нужен Dativ: <strong>mit der ${escapeHtml(noun)}</strong>. В разговорной речи также говорят «mit ${escapeHtml(noun)}».`;
         }
 
+        function getAnswerCandidates(item) {
+            return [...new Set([
+                item.correct || item.de,
+                ...(Array.isArray(item.de_alt) ? item.de_alt : []),
+                ...(Array.isArray(item.alternatives) ? item.alternatives : [])
+            ].filter(value => typeof value === 'string' && value.trim()))];
+        }
+
+        function shareSameTokens(first, second) {
+            if (first.length !== second.length) return false;
+            const counts = new Map();
+            first.forEach(word => counts.set(word.normalized, (counts.get(word.normalized) || 0) + 1));
+            for (const word of second) {
+                const count = counts.get(word.normalized);
+                if (!count) return false;
+                if (count === 1) counts.delete(word.normalized);
+                else counts.set(word.normalized, count - 1);
+            }
+            return counts.size === 0;
+        }
+
+        function getFormErrorType(userToken, targetToken) {
+            if (INFLECTION_FORM_GROUPS.some(group => group.has(userToken) && group.has(targetToken))) {
+                return 'ending';
+            }
+            if (VERB_FORM_GROUPS.some(group => group.has(userToken) && group.has(targetToken))) {
+                return 'conjugation';
+            }
+            return null;
+        }
+
         function levenshtein(a, b) {
             const matrix = Array.from({ length: a.length + 1 }, () => Array(b.length + 1).fill(0));
             for (let i = 0; i <= a.length; i++) matrix[i][0] = i;
@@ -1632,12 +1679,13 @@
                 return;
             }
 
-            const candidates = [item.correct, ...(item.alternatives || [])];
+            const candidates = getAnswerCandidates(item);
             const userNorm = normalizeText(userRaw);
             const userWords = tokenizeForComparison(userRaw);
+            const acceptedAnswer = candidates.some(candidate => userNorm === normalizeText(candidate));
 
             // Выбираем ближайший правильный вариант
-            let bestTarget = item.correct;
+            let bestTarget = candidates[0];
             let bestDist = Infinity;
 
             for (const cand of candidates) {
@@ -1665,12 +1713,23 @@
             );
 
             let explanations = [];
+            let caseHints = [];
             let wordDiffHtml = '';
             let hasCriticalError = false;
             let hasMinorError = false;
+            const wordOrderError = !acceptedAnswer &&
+                userWords.map(word => word.normalized).join(' ') !== targetWords.map(word => word.normalized).join(' ') &&
+                shareSameTokens(userWords, targetWords);
 
-            // Сравниваем слова по выравниванию, чтобы вставка не сдвигала остальные токены.
-            for (const operation of alignment.operations) {
+            if (wordOrderError) {
+                wordDiffHtml = userWords.map(word =>
+                    `<span class="inline-block px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 text-sm mr-1 mb-1">${escapeHtml(word.text)}</span>`
+                ).join('');
+                explanations.push('Порядок слов отличается от правильного варианта.');
+                hasCriticalError = true;
+            }
+
+            for (const operation of wordOrderError ? [] : alignment.operations) {
                 if (operation.type === 'missing') {
                     const t = targetWords[operation.targetIndex].text;
                     wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 text-sm line-through mr-1 mb-1" title="Пропущено">[${escapeHtml(t)}]</span>`;
@@ -1692,21 +1751,26 @@
 
                 const t = targetWords[operation.targetIndex].text;
                 const tNorm = targetWords[operation.targetIndex].normalized;
-                const userText = u.replace(/^\p{P}+|\p{P}+$/gu, '');
-                const targetText = t.replace(/^\p{P}+|\p{P}+$/gu, '');
 
                 if (operation.type === 'match') {
-                    if (userText !== targetText && userText.toLocaleLowerCase('de') === targetText.toLocaleLowerCase('de')) {
+                    const userText = u.replace(/[.,!?;:]/g, '');
+                    const targetText = t.replace(/[.,!?;:]/g, '');
+                    if (userText !== targetText && operation.targetIndex > 0 &&
+                        targetText[0] === targetText[0].toLocaleUpperCase('de') &&
+                        userText.toLocaleLowerCase('de') === targetText.toLocaleLowerCase('de')) {
                         wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 text-sm border-b-2 border-amber-500 mr-1 mb-1">${escapeHtml(u)}</span>`;
-                        if (targetText[0] === targetText[0].toUpperCase() && operation.targetIndex > 0) {
-                            explanations.push(`Ошибка регистра: существительное <strong>«${escapeHtml(t)}»</strong> в немецком языке всегда пишется с большой буквы (вы написали «${escapeHtml(u)}»).`);
-                        } else {
-                            explanations.push(`Ошибка регистра: должно быть <strong>«${escapeHtml(t)}»</strong> вместо «${escapeHtml(u)}».`);
-                        }
-                        hasMinorError = true;
+                        caseHints.push(`Регистр существительного: пишите <strong>«${escapeHtml(t)}»</strong> с заглавной буквы.`);
                     } else {
                         wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 text-sm mr-1 mb-1">${escapeHtml(u)}</span>`;
                     }
+                } else if (getFormErrorType(uNorm, tNorm) === 'ending') {
+                    wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 text-sm mr-1 mb-1">${escapeHtml(u)}</span>`;
+                    explanations.push(`Окончание: род или падеж — должно быть <strong>«${escapeHtml(t)}»</strong> вместо «${escapeHtml(u)}».`);
+                    hasCriticalError = true;
+                } else if (getFormErrorType(uNorm, tNorm) === 'conjugation') {
+                    wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 text-sm mr-1 mb-1">${escapeHtml(u)}</span>`;
+                    explanations.push(`Спряжение: должно быть <strong>«${escapeHtml(t)}»</strong> вместо «${escapeHtml(u)}».`);
+                    hasCriticalError = true;
                 } else if (
                     replaceUmlautsWithAscii(uNorm) === replaceUmlautsWithAscii(tNorm) ||
                     uNorm === replaceUmlautsWithDigraph(tNorm)
@@ -1776,6 +1840,15 @@
             const explanationsHtml = explanations.length > 0
                 ? `<ul class="list-disc list-inside text-sm text-slate-600 dark:text-slate-300 space-y-1">${explanations.map(e => `<li>${e}</li>`).join('')}</ul>`
                 : '';
+            const caseHintsHtml = caseHints.length > 0
+                ? `<ul class="list-disc list-inside rounded-lg bg-amber-50 dark:bg-amber-900/20 p-2.5 text-sm text-amber-800 dark:text-amber-200 space-y-1">${caseHints.map(hint => `<li>${hint}</li>`).join('')}</ul>`
+                : '';
+            const otherAnswers = acceptedAnswer
+                ? candidates.filter(candidate => normalizeText(candidate) !== normalizeText(bestTarget))
+                : [];
+            const otherAnswersHtml = otherAnswers.length > 0
+                ? `<div class="rounded-lg bg-indigo-50 dark:bg-indigo-900/20 p-2.5 text-sm text-indigo-800 dark:text-indigo-200"><span class="font-semibold">Можно и так:</span> ${otherAnswers.map(answer => `<span class="inline-block mr-2">${escapeHtml(answer)}</span>`).join('')}</div>`
+                : '';
             const importedNoteHtml = itemState.note
                 ? `<div class="p-2.5 rounded-lg bg-indigo-50/70 dark:bg-indigo-900/20 border border-indigo-100 dark:border-indigo-800/40 text-xs text-indigo-800 dark:text-indigo-200"><span class="font-semibold">Заметка:</span> ${escapeHtml(itemState.note)}</div>`
                 : '';
@@ -1790,6 +1863,8 @@
                 </div>
                 <div class="flex flex-wrap items-center mt-1">${wordDiffHtml}</div>
                 ${explanationsHtml}
+                ${caseHintsHtml}
+                ${otherAnswersHtml}
                 ${importedNoteHtml}
                 <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 text-sm">
                     <span class="text-slate-500 dark:text-slate-400 mr-1">Правильный вариант:</span>
