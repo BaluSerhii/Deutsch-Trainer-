@@ -1481,11 +1481,90 @@
         // ==========================================
         // ЛОГИКА ПРОВЕРКИ И АНАЛИЗА ОШИБОК
         // ==========================================
+        function normalizeComparisonToken(token) {
+            return token
+                .replace(/^\p{P}+|\p{P}+$/gu, '')
+                .toLocaleLowerCase('de');
+        }
+
         function normalizeText(str) {
             return str
                 .trim()
-                .replace(/[.,!?;:"'„“()]/g, '')
-                .replace(/\s+/g, ' ');
+                .replace(/\s+/g, ' ')
+                .split(' ')
+                .map(normalizeComparisonToken)
+                .filter(Boolean)
+                .join(' ');
+        }
+
+        function tokenizeForComparison(str) {
+            return str.trim().replace(/\s+/g, ' ').split(' ')
+                .map(text => ({ text, normalized: normalizeComparisonToken(text) }))
+                .filter(token => token.normalized);
+        }
+
+        function alignTokenSequences(userWords, targetWords) {
+            const distances = Array.from(
+                { length: userWords.length + 1 },
+                () => Array(targetWords.length + 1).fill(0)
+            );
+
+            for (let i = 0; i <= userWords.length; i++) distances[i][0] = i;
+            for (let j = 0; j <= targetWords.length; j++) distances[0][j] = j;
+
+            for (let i = 1; i <= userWords.length; i++) {
+                for (let j = 1; j <= targetWords.length; j++) {
+                    const substitutionCost = userWords[i - 1] === targetWords[j - 1] ? 0 : 1;
+                    distances[i][j] = Math.min(
+                        distances[i - 1][j] + 1,
+                        distances[i][j - 1] + 1,
+                        distances[i - 1][j - 1] + substitutionCost
+                    );
+                }
+            }
+
+            const operations = [];
+            let i = userWords.length;
+            let j = targetWords.length;
+            while (i > 0 || j > 0) {
+                if (i > 0 && j > 0 &&
+                    userWords[i - 1] === targetWords[j - 1] &&
+                    distances[i][j] === distances[i - 1][j - 1]) {
+                    operations.push({ type: 'match', userIndex: i - 1, targetIndex: j - 1 });
+                    i--;
+                    j--;
+                } else if (i > 0 && distances[i][j] === distances[i - 1][j] + 1) {
+                    operations.push({ type: 'extra', userIndex: i - 1 });
+                    i--;
+                } else if (j > 0 && distances[i][j] === distances[i][j - 1] + 1) {
+                    operations.push({ type: 'missing', targetIndex: j - 1 });
+                    j--;
+                } else {
+                    operations.push({ type: 'substitute', userIndex: i - 1, targetIndex: j - 1 });
+                    i--;
+                    j--;
+                }
+            }
+
+            return { distance: distances[userWords.length][targetWords.length], operations: operations.reverse() };
+        }
+
+        function getDativeMitArticleHint(userWords, targetWords, extraIndex, item) {
+            const article = userWords[extraIndex];
+            const prevWord = userWords[extraIndex - 1]?.normalized;
+            const nounWord = userWords[extraIndex + 1];
+            if (article?.normalized !== 'dem' || prevWord !== 'mit' || !nounWord) return null;
+
+            const nounGender = Object.entries(item.genderMap || {})
+                .find(([noun]) => normalizeComparisonToken(noun) === nounWord.normalized)?.[1];
+            const expectedNoun = targetWords.find((word, targetIndex) =>
+                word.normalized === nounWord.normalized &&
+                targetWords.slice(0, targetIndex).some(previous => previous.normalized === 'mit')
+            );
+            if (!expectedNoun || (nounWord.normalized !== 'karte' && nounGender !== 'f')) return null;
+
+            const noun = expectedNoun.text.replace(/^\p{P}+|\p{P}+$/gu, '');
+            return `Лишнее слово <strong>«${escapeHtml(article.text)}»</strong>. Артикль и падеж: <strong>die ${escapeHtml(noun)}</strong> — женский род; после <strong>mit</strong> нужен Dativ: <strong>mit der ${escapeHtml(noun)}</strong>. В разговорной речи также говорят «mit ${escapeHtml(noun)}».`;
         }
 
         function levenshtein(a, b) {
@@ -1555,6 +1634,7 @@
 
             const candidates = [item.correct, ...(item.alternatives || [])];
             const userNorm = normalizeText(userRaw);
+            const userWords = tokenizeForComparison(userRaw);
 
             // Выбираем ближайший правильный вариант
             let bestTarget = item.correct;
@@ -1567,67 +1647,81 @@
                     bestDist = 0;
                     break;
                 }
-                const d = levenshtein(userNorm.toLowerCase(), candNorm.toLowerCase());
+                const targetWords = tokenizeForComparison(cand);
+                const d = alignTokenSequences(
+                    userWords.map(token => token.normalized),
+                    targetWords.map(token => token.normalized)
+                ).distance;
                 if (d < bestDist) {
                     bestDist = d;
                     bestTarget = cand;
                 }
             }
 
-            const targetNorm = normalizeText(bestTarget);
-            const userWords = userNorm.split(' ');
-            const targetWords = targetNorm.split(' ');
+            const targetWords = tokenizeForComparison(bestTarget);
+            const alignment = alignTokenSequences(
+                userWords.map(token => token.normalized),
+                targetWords.map(token => token.normalized)
+            );
 
             let explanations = [];
             let wordDiffHtml = '';
             let hasCriticalError = false;
             let hasMinorError = false;
 
-            // Сравнение по словам
-            const maxLen = Math.max(userWords.length, targetWords.length);
-            for (let i = 0; i < maxLen; i++) {
-                const u = userWords[i];
-                const t = targetWords[i];
-
-                if (u === undefined) {
+            // Сравниваем слова по выравниванию, чтобы вставка не сдвигала остальные токены.
+            for (const operation of alignment.operations) {
+                if (operation.type === 'missing') {
+                    const t = targetWords[operation.targetIndex].text;
                     wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 text-sm line-through mr-1 mb-1" title="Пропущено">[${escapeHtml(t)}]</span>`;
                     explanations.push(`Пропущено слово <strong>«${escapeHtml(t)}»</strong>.`);
                     hasCriticalError = true;
                     continue;
                 }
-                if (t === undefined) {
+                const uWord = userWords[operation.userIndex];
+                const u = uWord.text;
+                const uNorm = uWord.normalized;
+
+                if (operation.type === 'extra') {
                     wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 text-sm mr-1 mb-1" title="Лишнее слово">${escapeHtml(u)}</span>`;
-                    explanations.push(`Лишнее слово <strong>«${escapeHtml(u)}»</strong>.`);
+                    explanations.push(getDativeMitArticleHint(userWords, targetWords, operation.userIndex, item) ||
+                        `Лишнее слово <strong>«${escapeHtml(u)}»</strong>.`);
                     hasCriticalError = true;
                     continue;
                 }
 
-                if (u === t) {
-                    wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 text-sm mr-1 mb-1">${escapeHtml(u)}</span>`;
-                } else if (u.toLowerCase() === t.toLowerCase()) {
-                    // Ошибка в регистре (заглавная/строчная буква)
-                    wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 text-sm border-b-2 border-amber-500 mr-1 mb-1">${escapeHtml(u)}</span>`;
-                    if (t[0] === t[0].toUpperCase() && i > 0) {
-                        explanations.push(`Ошибка регистра: существительное <strong>«${escapeHtml(t)}»</strong> в немецком языке всегда пишется с большой буквы (вы написали «${escapeHtml(u)}»).`);
+                const t = targetWords[operation.targetIndex].text;
+                const tNorm = targetWords[operation.targetIndex].normalized;
+                const userText = u.replace(/^\p{P}+|\p{P}+$/gu, '');
+                const targetText = t.replace(/^\p{P}+|\p{P}+$/gu, '');
+
+                if (operation.type === 'match') {
+                    if (userText !== targetText && userText.toLocaleLowerCase('de') === targetText.toLocaleLowerCase('de')) {
+                        wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 text-sm border-b-2 border-amber-500 mr-1 mb-1">${escapeHtml(u)}</span>`;
+                        if (targetText[0] === targetText[0].toUpperCase() && operation.targetIndex > 0) {
+                            explanations.push(`Ошибка регистра: существительное <strong>«${escapeHtml(t)}»</strong> в немецком языке всегда пишется с большой буквы (вы написали «${escapeHtml(u)}»).`);
+                        } else {
+                            explanations.push(`Ошибка регистра: должно быть <strong>«${escapeHtml(t)}»</strong> вместо «${escapeHtml(u)}».`);
+                        }
+                        hasMinorError = true;
                     } else {
-                        explanations.push(`Ошибка регистра: должно быть <strong>«${escapeHtml(t)}»</strong> вместо «${escapeHtml(u)}».`);
+                        wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 text-sm mr-1 mb-1">${escapeHtml(u)}</span>`;
                     }
-                    hasMinorError = true;
                 } else if (
-                    replaceUmlautsWithAscii(u.toLowerCase()) === replaceUmlautsWithAscii(t.toLowerCase()) ||
-                    u.toLowerCase() === replaceUmlautsWithDigraph(t.toLowerCase())
+                    replaceUmlautsWithAscii(uNorm) === replaceUmlautsWithAscii(tNorm) ||
+                    uNorm === replaceUmlautsWithDigraph(tNorm)
                 ) {
                     // Ошибка в умлауте или эсцет
                     wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 text-sm border-b-2 border-amber-500 mr-1 mb-1">${escapeHtml(u)}</span>`;
                     explanations.push(`Умлаут / ß: вы написали «${escapeHtml(u)}», а правильно <strong>«${escapeHtml(t)}»</strong>.`);
                     hasMinorError = true;
-                } else if (ARTICLES.has(u.toLowerCase()) && ARTICLES.has(t.toLowerCase())) {
+                } else if (ARTICLES.has(uNorm) && ARTICLES.has(tNorm)) {
                     // Ошибка в артикле
                     wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 text-sm mr-1 mb-1">${escapeHtml(u)}</span>`;
                     explanations.push(`Ошибка в артикле: должно быть <strong>«${escapeHtml(t)}»</strong> вместо «${escapeHtml(u)}».`);
                     hasCriticalError = true;
                 } else {
-                    const wordDist = levenshtein(u.toLowerCase(), t.toLowerCase());
+                    const wordDist = levenshtein(uNorm, tNorm);
                     if (wordDist <= 2 && t.length >= 4) {
                         // Небольшая опечатка
                         wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 text-sm mr-1 mb-1">${escapeHtml(u)}</span>`;
@@ -1636,7 +1730,7 @@
                     } else {
                         // Грубая ошибка / другое слово / порядок слов
                         wordDiffHtml += `<span class="inline-block px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300 text-sm mr-1 mb-1">${escapeHtml(u)}</span>`;
-                        if (targetWords.includes(u)) {
+                        if (targetWords.some(word => word.normalized === uNorm)) {
                             explanations.push(`Проверьте порядок слов: слово <strong>«${escapeHtml(u)}»</strong> должно стоять в другом месте.`);
                         } else {
                             explanations.push(`Слово «${escapeHtml(u)}» отличается от правильного <strong>«${escapeHtml(t)}»</strong> (проверьте лексику или спряжение глагола).`);
